@@ -1,31 +1,96 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Frown, Meh, Smile, Heart } from 'lucide-react';
 import { MoodValue } from '../types';
 
 interface MoodModalProps {
+  initialMood?: MoodValue | null;
   onClose: () => void;
   onSave: (mood: MoodValue, note: string) => void;
+  onToast?: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
 }
 
-const MOODS: { value: MoodValue; icon: React.ReactNode; color: string; bg: string }[] = [
-  { value: 'Terrible', icon: <Frown size={32} />, color: 'text-red-500', bg: 'bg-red-500/10' },
-  { value: 'Bad', icon: <Frown size={32} />, color: 'text-orange-500', bg: 'bg-orange-500/10' },
-  { value: 'Okay', icon: <Meh size={32} />, color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
-  { value: 'Good', icon: <Smile size={32} />, color: 'text-green-500', bg: 'bg-green-500/10' },
-  { value: 'Great', icon: <Heart size={32} />, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+const MOODS: { value: MoodValue; icon: React.ReactNode; emoji: string; color: string; bg: string }[] = [
+  { value: 'Terrible', icon: <Frown size={32} />, emoji: '😡', color: 'text-red-500', bg: 'bg-red-500/10' },
+  { value: 'Bad', icon: <Frown size={32} />, emoji: '☹️', color: 'text-orange-500', bg: 'bg-orange-500/10' },
+  { value: 'Okay', icon: <Meh size={32} />, emoji: '😐', color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
+  { value: 'Good', icon: <Smile size={32} />, emoji: '😊', color: 'text-green-500', bg: 'bg-green-500/10' },
+  { value: 'Great', icon: <Heart size={32} />, emoji: '😍', color: 'text-pink-500', bg: 'bg-pink-500/10' },
 ];
 
-const MoodModal: React.FC<MoodModalProps> = ({ onClose, onSave }) => {
-  const [selectedMood, setSelectedMood] = useState<MoodValue | null>(null);
+const MoodModal: React.FC<MoodModalProps> = ({ initialMood, onClose, onSave, onToast }) => {
+  const [selectedMood, setSelectedMood] = useState<MoodValue | null>(initialMood || null);
   const [note, setNote] = useState('');
 
+  // Update selectedMood when initialMood changes
+  useEffect(() => {
+    if (initialMood) {
+      setSelectedMood(initialMood);
+    } else {
+      setSelectedMood(null);
+      setNote('');
+    }
+  }, [initialMood]);
+
   const handleSave = () => {
+    console.log('MoodModal handleSave - selectedMood:', selectedMood, 'note:', note);
     if (selectedMood) {
-      onSave(selectedMood, note);
+      onSave(selectedMood, note || '');
+    } else {
+      console.error("No mood selected");
+      onToast?.('Please select a mood first', 'warning');
     }
   };
 
+  const selectedMoodData = selectedMood ? MOODS.find(m => m.value === selectedMood) : null;
+
+  // If mood is pre-selected, show note input screen directly
+  if (selectedMood && initialMood) {
+    return (
+      <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="w-full max-w-md bg-[#121212] border border-gray-800 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+          <div className="p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">What have you been up to?</h2>
+              {selectedMoodData && <span className="text-2xl">{selectedMoodData.emoji}</span>}
+            </div>
+
+            <div className="space-y-2">
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Write your note for this mood"
+                className="w-full bg-[#1a1a1a] border-2 border-[#3b66d4] rounded-xl p-4 text-sm text-gray-200 outline-none focus:border-[#4d79e9] transition-colors resize-none h-32"
+                autoFocus
+              />
+            </div>
+
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={onClose}
+                className="px-6 py-2.5 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={!selectedMood}
+                className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  selectedMood
+                    ? 'bg-[#3b66d4] text-white shadow-lg shadow-blue-900/20 hover:bg-[#4d79e9] active:scale-95 cursor-pointer'
+                    : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+                }`}
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show mood selection screen if no mood is pre-selected
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="w-full max-w-md bg-[#121212] border border-gray-800 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
@@ -78,7 +143,7 @@ const MoodModal: React.FC<MoodModalProps> = ({ onClose, onSave }) => {
             disabled={!selectedMood}
             className={`px-8 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
               selectedMood 
-                ? 'bg-[#3b66d4] text-white shadow-lg shadow-blue-900/20 hover:bg-[#4d79e9] active:scale-95' 
+                ? 'bg-[#3b66d4] text-white shadow-lg shadow-blue-900/20 hover:bg-[#4d79e9] active:scale-95 cursor-pointer' 
                 : 'bg-gray-800 text-gray-600 cursor-not-allowed'
             }`}
           >

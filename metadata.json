@@ -1,5 +1,5 @@
 {
-  "name": "Habitify Clone",
-  "description": "A feature-rich habit tracking application inspired by Habitify, featuring habit management, grid views, and integrations for Fitbit and Strava.",
+  "name": "HabitFlow",
+  "description": "A feature-rich habit tracking application for building better habits, featuring habit management, grid views, and integrations for Fitbit and Strava.",
   "requestFramePermissions": []
 }

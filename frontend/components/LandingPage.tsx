@@ -4,9 +4,11 @@ import { Star, Apple, Play, Timer, StickyNote, Smile, Lock, RefreshCw, Zap, Mess
 
 interface LandingPageProps {
   onStart: () => void;
+  onSignInClick?: () => void;
+  onSignUpClick?: () => void;
 }
 
-const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
+const LandingPage: React.FC<LandingPageProps> = ({ onStart, onSignInClick, onSignUpClick }) => {
   return (
     <div className="min-h-screen bg-white text-gray-900 selection:bg-blue-100 overflow-x-hidden">
       {/* Header */}
@@ -14,11 +16,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center space-x-8">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">h</div>
-              <span className="text-2xl font-black tracking-tight text-gray-900">Habitify</span>
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">hf</div>
+              <span className="text-2xl font-black tracking-tight text-gray-900">HabitFlow</span>
             </div>
             <nav className="hidden md:flex items-center space-x-6 text-sm font-semibold text-gray-600">
-              <a href="#" className="hover:text-blue-600 transition-colors">@UseHabitify</a>
+              <a href="#" className="hover:text-blue-600 transition-colors">@UseHabitFlow</a>
               <a href="#" className="hover:text-blue-600 transition-colors">Download</a>
               <a href="#" className="hover:text-blue-600 transition-colors">For Team</a>
               <a href="#" className="hover:text-blue-600 transition-colors">Pricing</a>
@@ -26,8 +28,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
             </nav>
           </div>
           <div className="flex items-center space-x-4">
-            <button onClick={onStart} className="px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">Sign In</button>
-            <button onClick={onStart} className="px-6 py-2.5 text-sm font-bold bg-blue-600 text-white rounded-lg shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95">Sign Up</button>
+            <button onClick={onSignInClick || onStart} className="px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">Sign In</button>
+            <button onClick={onSignUpClick || onStart} className="px-6 py-2.5 text-sm font-bold bg-blue-600 text-white rounded-lg shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95">Sign Up</button>
           </div>
         </div>
       </header>
@@ -45,7 +47,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
             onClick={onStart}
             className="px-10 py-5 bg-blue-600 text-white text-lg font-bold rounded-xl shadow-xl shadow-blue-200 hover:bg-blue-700 hover:-translate-y-1 transition-all active:scale-95"
           >
-            Try Habitify Free
+            Try HabitFlow Free
           </button>
         </div>
       </section>
@@ -91,7 +93,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
         <div className="max-w-7xl mx-auto px-4 flex justify-center">
           <img 
             src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=2070" 
-            alt="Habitify Showcase" 
+            alt="HabitFlow Showcase" 
             className="w-full max-w-5xl rounded-3xl shadow-2xl ring-1 ring-gray-200 animate-in zoom-in-95 duration-700"
           />
         </div>
@@ -107,7 +109,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
              <h2 className="text-4xl font-black tracking-tight">Organize, Execute, Triumph</h2>
           </div>
           <p className="text-lg text-gray-500 font-medium max-w-2xl leading-relaxed">
-            Start your day right with a clear, organized schedule that keeps you on track for success. Here's an example of how your day with Habitify could look:
+            Start your day right with a clear, organized schedule that keeps you on track for success. Here's an example of how your day with HabitFlow could look:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -176,7 +178,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
             <div className="p-10 rounded-3xl bg-blue-50/50 border border-blue-100 flex flex-col justify-between">
               <p className="text-xl font-medium italic text-gray-700 leading-relaxed">
-                "Before Habitify, I struggled with managing my time effectively and often felt overwhelmed. But the app has helped me create a well-structured routine and stick to it."
+                "Before HabitFlow, I struggled with managing my time effectively and often felt overwhelmed. But the app has helped me create a well-structured routine and stick to it."
               </p>
               <div className="mt-8 flex items-center space-x-4">
                  <img src="https://i.pravatar.cc/150?u=jennifer" className="w-12 h-12 rounded-full" />
@@ -188,7 +190,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
             </div>
             <div className="p-10 rounded-3xl bg-gray-50 border border-gray-100 flex flex-col justify-between">
               <p className="text-xl font-medium italic text-gray-700 leading-relaxed">
-                "Habitify is a game-changer for me. I've been able to set fitness goals and maintain consistency, all while tracking my progress. The app motivates me to keep going."
+                "HabitFlow is a game-changer for me. I've been able to set fitness goals and maintain consistency, all while tracking my progress. The app motivates me to keep going."
               </p>
               <div className="mt-8 flex items-center space-x-4">
                  <img src="https://i.pravatar.cc/150?u=thomas" className="w-12 h-12 rounded-full" />
@@ -205,8 +207,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
       {/* Final CTA */}
       <section className="py-24 bg-white border-t border-gray-100">
         <div className="max-w-4xl mx-auto text-center space-y-10">
-           <button onClick={onStart} className="px-12 py-5 bg-blue-600 text-white text-lg font-bold rounded-xl shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95">Try Habitify Free</button>
-           <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Or download Habitify on your preferred platform:</p>
+           <button onClick={onStart} className="px-12 py-5 bg-blue-600 text-white text-lg font-bold rounded-xl shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95">Try HabitFlow Free</button>
+           <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Or download HabitFlow on your preferred platform:</p>
            <div className="flex flex-wrap justify-center gap-4">
               <div className="bg-black text-white px-6 py-2.5 rounded-xl flex items-center space-x-3 cursor-pointer hover:bg-gray-900 transition-colors">
                 <Apple size={24} fill="white" />
@@ -231,8 +233,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12">
           <div className="col-span-2 lg:col-span-1 space-y-6">
             <div className="flex items-center space-x-2 text-white">
-              <div className="w-6 h-6 bg-blue-600 rounded flex items-center justify-center font-bold text-xs">h</div>
-              <span className="text-xl font-black">Habitify</span>
+              <div className="w-6 h-6 bg-blue-600 rounded flex items-center justify-center font-bold text-xs">hf</div>
+              <span className="text-xl font-black">HabitFlow</span>
             </div>
             <p className="text-sm leading-relaxed">Enhance productivity, improve fitness, or simply form healthier daily habits.</p>
           </div>
@@ -264,7 +266,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStart }) => {
         </div>
         <div className="max-w-7xl mx-auto px-4 mt-20 pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 text-xs font-bold">
           <div className="flex space-x-6">
-            <span>© 2025 Habitify</span>
+            <span>© 2025 HabitFlow</span>
             <a href="#" className="hover:text-white">Terms</a>
             <a href="#" className="hover:text-white">Privacy Policy</a>
           </div>

@@ -21,6 +21,9 @@ interface ManageHabitsViewProps {
   areas: string[];
   theme: 'light' | 'dark';
   onHabitClick: (id: string) => void;
+  habitLogs: Record<string, 'completed' | 'skipped' | 'failed'>;
+  onArchiveHabit?: (habit: Habit) => void;
+  onUnarchiveHabit?: (habit: Habit) => void;
 }
 
 const IconMap = {
@@ -77,7 +80,16 @@ const SectionTitle: React.FC<SectionTitleProps> = ({ children, isLight }) => (
   </p>
 );
 
-const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({ habits, timeSlots, areas, theme, onHabitClick }) => {
+const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
+  habits,
+  timeSlots,
+  areas,
+  theme,
+  onHabitClick,
+  habitLogs,
+  onArchiveHabit,
+  onUnarchiveHabit,
+}) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<string>('Active');
   
@@ -86,29 +98,150 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({ habits, timeSlots, 
   const textClass = isLight ? 'text-gray-900' : 'text-white';
   const mutedTextClass = isLight ? 'text-gray-500' : 'text-gray-400';
 
+  // --- Helpers reused from main views to keep streak logic consistent ---
+  const formatDateString = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const parseStartDate = (startDateStr: string): Date | null => {
+    try {
+      const parts = startDateStr.split('/').map(s => s.trim());
+      if (parts.length === 3) {
+        const month = parseInt(parts[0]) - 1; // JS months 0-indexed
+        const day = parseInt(parts[1]);
+        const year = parseInt(parts[2]);
+        return new Date(year, month, day);
+      }
+    } catch (e) {
+      console.error('Error parsing start date in ManageHabitsView:', e);
+    }
+    return null;
+  };
+
+  const isDateScheduled = (habit: Habit, date: Date): boolean => {
+    const startDate = parseStartDate(habit.startDate);
+    if (!startDate) return false;
+
+    const checkDate = new Date(date);
+    checkDate.setHours(0, 0, 0, 0);
+    startDate.setHours(0, 0, 0, 0);
+    if (checkDate < startDate) return false;
+
+    const repeat = habit.repeat;
+    const dayOfWeek = date.getDay();
+
+    if (repeat.includes('Daily')) {
+      if (repeat.includes('Every Day')) {
+        return true;
+      } else if (repeat.includes('Weekdays')) {
+        return dayOfWeek >= 1 && dayOfWeek <= 5;
+      } else if (repeat.includes('Weekends')) {
+        return dayOfWeek === 0 || dayOfWeek === 6;
+      }
+    } else if (repeat.includes('Weekly')) {
+      return dayOfWeek === startDate.getDay();
+    } else if (repeat.includes('Monthly')) {
+      return date.getDate() === startDate.getDate();
+    }
+
+    return true;
+  };
+
+  const calculateStreakForHabit = (habit: Habit): number => {
+    let streak = 0;
+    let foundCompleted = false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < 365; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(checkDate.getDate() - i);
+
+      if (!isDateScheduled(habit, checkDate)) {
+        continue;
+      }
+
+      const dateString = formatDateString(checkDate);
+      const logKey = `${habit.id}-${dateString}`;
+      const status = habitLogs[logKey];
+
+      if (status === 'completed') {
+        streak++;
+        foundCompleted = true;
+      } else if (!status && i === 0) {
+        // today's scheduled day but still pending – don't break streak
+        continue;
+      } else {
+        if (i === 0) {
+          return foundCompleted ? streak : 0;
+        }
+        break;
+      }
+    }
+
+    return foundCompleted && streak === 0 ? 1 : streak;
+  };
+
   const stats = useMemo(() => {
+    const archivedHabits = habits.filter(h => h.area === 'Archived');
+    const activeHabits = habits.filter(h => h.area !== 'Archived');
     return {
-      active: habits.length,
-      archived: 0,
-      anyTime: habits.length,
+      active: activeHabits.length,
+      archived: archivedHabits.length,
+      anyTime: activeHabits.length,
       timeSlots: timeSlots.map(slot => ({
         id: slot.id,
         label: slot.label,
-        count: habits.filter(h => h.timeOfDay.includes(slot.label as any)).length
+        count: activeHabits.filter(h => h.timeOfDay.includes(slot.label as any)).length
       })),
       areas: areas.map(area => ({
         label: area,
-        count: habits.filter(h => h.area === area).length
+        count: activeHabits.filter(h => h.area === area).length
       })),
-      uncategorized: habits.filter(h => !h.area || h.area === 'General').length
+      uncategorized: activeHabits.filter(h => !h.area || h.area === 'General').length
     };
   }, [habits, timeSlots, areas]);
 
   const filteredHabits = useMemo(() => {
-    return habits.filter(h => 
-      h.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [habits, searchQuery]);
+    let filtered = habits;
+
+    // Filter by active filter (time slot, area, etc.)
+    if (activeFilter === 'Active') {
+      // Show non-archived habits only
+      filtered = habits.filter(h => h.area !== 'Archived');
+    } else if (activeFilter === 'Archived') {
+      // Show archived habits (area === 'Archived')
+      filtered = habits.filter(h => h.area === 'Archived');
+    } else if (activeFilter === 'any-time') {
+      // Show all non-archived habits
+      filtered = habits.filter(h => h.area !== 'Archived');
+    } else if (activeFilter.startsWith('area:')) {
+      // Filter by area (exclude archived)
+      const areaName = activeFilter.replace('area:', '');
+      filtered = habits.filter(h => h.area === areaName && h.area !== 'Archived');
+    } else if (activeFilter === 'uncategorized') {
+      // Filter uncategorized habits
+      filtered = habits.filter(h => !h.area || h.area === 'General');
+    } else {
+      // Filter by time slot
+      const selectedSlot = timeSlots.find(slot => slot.id === activeFilter);
+      if (selectedSlot) {
+        filtered = habits.filter(h => h.timeOfDay.includes(selectedSlot.label as any));
+      }
+    }
+
+    // Then filter by search query
+    if (searchQuery) {
+      filtered = filtered.filter(h => 
+        h.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    return filtered;
+  }, [habits, searchQuery, activeFilter, timeSlots]);
 
   return (
     <div className="h-full flex animate-in fade-in duration-500">
@@ -123,22 +256,24 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({ habits, timeSlots, 
           
           <SectionTitle isLight={isLight}>Time of Day</SectionTitle>
           <NavItem id="any-time" icon={<Clock size={16} />} label="Any Time" count={stats.anyTime} activeFilter={activeFilter} onSelect={setActiveFilter} isLight={isLight} />
-          {timeSlots.map(slot => {
-            const Icon = IconMap[slot.icon as keyof typeof IconMap];
-            const slotStat = stats.timeSlots.find(s => s.id === slot.id);
-            return (
-              <NavItem 
-                key={slot.id} 
-                id={slot.id} 
-                icon={<Icon size={16} />} 
-                label={slot.label} 
-                count={slotStat?.count || 0} 
-                activeFilter={activeFilter}
-                onSelect={setActiveFilter}
-                isLight={isLight}
-              />
-            );
-          })}
+          {timeSlots
+            .filter(slot => slot.label && slot.label.trim() !== '') // Only filter out empty labels
+            .map(slot => {
+              const Icon = IconMap[slot.icon as keyof typeof IconMap];
+              const slotStat = stats.timeSlots.find(s => s.id === slot.id);
+              return (
+                <NavItem 
+                  key={slot.id} 
+                  id={slot.id} 
+                  icon={<Icon size={16} />} 
+                  label={slot.label} 
+                  count={slotStat?.count || 0} 
+                  activeFilter={activeFilter}
+                  onSelect={setActiveFilter}
+                  isLight={isLight}
+                />
+              );
+            })}
 
           <SectionTitle isLight={isLight}>Areas</SectionTitle>
           <NavItem id="uncategorized" icon={<Folder size={16} />} label="Uncategorized" count={stats.uncategorized} activeFilter={activeFilter} onSelect={setActiveFilter} isLight={isLight} />
@@ -181,7 +316,7 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({ habits, timeSlots, 
           ) : (
             <div className="p-2">
               {filteredHabits.map((habit) => (
-                <div 
+                <div
                   key={habit.id}
                   onClick={() => onHabitClick(habit.id)}
                   className="flex items-center justify-between p-4 rounded-xl hover:bg-white/5 transition-all group cursor-pointer"
@@ -192,15 +327,47 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({ habits, timeSlots, 
                     </div>
                     <div>
                       <p className="text-xs font-bold text-white">{habit.name}</p>
-                      <p className="text-[10px] text-gray-600 font-bold uppercase mt-0.5">{habit.area}</p>
+                      <p className="text-[10px] text-gray-600 font-bold uppercase mt-0.5">
+                        {habit.area}
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-4">
-                    <div className="text-right">
-                       <p className="text-[10px] text-gray-600 font-black uppercase">Current Streak</p>
-                       <p className="text-xs font-bold text-orange-500">0</p>
+                  <div className="flex items-center space-x-3">
+                    <div className="text-right mr-2">
+                      <p className="text-[10px] text-gray-600 font-black uppercase">
+                        Current Streak
+                      </p>
+                      <p className="text-xs font-bold text-orange-500">
+                        {calculateStreakForHabit(habit)}
+                      </p>
                     </div>
-                    <Filter size={14} className="text-gray-700 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    {habit.area === 'Archived' && onUnarchiveHabit ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUnarchiveHabit(habit);
+                        }}
+                        className="px-3 py-1 text-[10px] font-bold rounded-lg border border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                      >
+                        Unarchive
+                      </button>
+                    ) : onArchiveHabit ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onArchiveHabit(habit);
+                        }}
+                        className="px-3 py-1 text-[10px] font-bold rounded-lg border border-yellow-500/50 text-yellow-300 hover:bg-yellow-500/10 transition-colors"
+                      >
+                        Archive
+                      </button>
+                    ) : null}
+                    <Filter
+                      size={14}
+                      className="text-gray-700 opacity-0 group-hover:opacity-100 transition-opacity"
+                    />
                   </div>
                 </div>
               ))}

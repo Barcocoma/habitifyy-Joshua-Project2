@@ -1,39 +1,81 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
-  X, User, CreditCard, Settings, Palmtree, Sun, 
+  X, User, Settings, Palmtree, Sun, 
   Trash2, RotateCcw, ChevronDown, Mail, Plus,
-  Calendar, Trash, Moon, CloudSun, Check, Globe
+  Calendar, Trash, Moon, CloudSun, Check, Globe,
+  Coffee, Dumbbell, BookOpen, Heart, Briefcase,
+  Music2, Utensils, BedDouble, Gamepad2
 } from 'lucide-react';
 import { AppSettings, TimeSlot, OffModeEntry } from '../App';
+import { User as AuthUser } from '../types';
+import IconPicker, { IconOption } from './IconPicker';
 
 interface SettingsModalProps {
   initialTab: string;
   onClose: () => void;
   settings: AppSettings;
   onUpdateSettings: (settings: AppSettings) => void;
+  // For Profile editing
+  user?: AuthUser;
+  onUpdateUser?: (updates: { firstName?: string; lastName?: string; userType?: string }) => Promise<void> | void;
 }
 
 const IconMap = {
-  Sun: Sun,
-  CloudSun: CloudSun,
-  Moon: Moon
+  Sun,
+  CloudSun,
+  Moon,
+  Coffee,
+  Dumbbell,
+  BookOpen,
+  Heart,
+  Briefcase,
+  Music2,
+  Utensils,
+  BedDouble,
+  Gamepad2,
 };
 
-const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, settings, onUpdateSettings }) => {
+const SettingsModal: React.FC<SettingsModalProps> = ({
+  initialTab,
+  onClose,
+  settings,
+  onUpdateSettings,
+  user,
+  onUpdateUser,
+}) => {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [showOffModeCreate, setShowOffModeCreate] = useState(false);
   const [newOffModeName, setNewOffModeName] = useState('Holiday');
-  const [newOffModeStart, setNewOffModeStart] = useState('1 / 29 / 2026');
-  const [newOffModeEnd, setNewOffModeEnd] = useState('2 / 1 / 2026');
+  // Format current date as "M / D / YYYY"
+  const formatCurrentDate = () => {
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const day = now.getDate();
+    const year = now.getFullYear();
+    return `${month} / ${day} / ${year}`;
+  };
+
+  // Format date 3 days from now
+  const formatFutureDate = (days: number) => {
+    const future = new Date();
+    future.setDate(future.getDate() + days);
+    const month = future.getMonth() + 1;
+    const day = future.getDate();
+    const year = future.getFullYear();
+    return `${month} / ${day} / ${year}`;
+  };
+
+  const [newOffModeStart, setNewOffModeStart] = useState(formatCurrentDate());
+  const [newOffModeEnd, setNewOffModeEnd] = useState(formatFutureDate(3));
   
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showDayMenu, setShowDayMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [activeIconSlotId, setActiveIconSlotId] = useState<string | null>(null);
 
   const tabs = [
     { section: 'ACCOUNT SETTING', items: [
       { name: 'Profile', icon: <User size={18} /> },
-      { name: 'Payment', icon: <CreditCard size={18} /> },
     ]},
     { section: 'APP SETTING', items: [
       { name: 'General', icon: <Settings size={18} /> },
@@ -46,9 +88,56 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
     onUpdateSettings({ ...settings, [field]: value });
   };
 
+  const generateUniqueLabel = (baseLabel: string, excludeId?: string): string => {
+    // Get existing labels, excluding the current slot if provided
+    const existingLabels = settings.timeSlots
+      .filter(slot => !excludeId || slot.id !== excludeId)
+      .map(slot => slot.label);
+    
+    // Check if base label exists
+    if (!existingLabels.includes(baseLabel)) {
+      return baseLabel;
+    }
+    
+    // Find the highest number suffix
+    let maxNumber = 0;
+    const escapedLabel = baseLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`^${escapedLabel}\\s*\\((\\d+)\\)$`);
+    
+    existingLabels.forEach(label => {
+      const match = label.match(pattern);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) {
+          maxNumber = num;
+        }
+      }
+    });
+    
+    // Return label with next number
+    return `${baseLabel} (${maxNumber + 1})`;
+  };
+
   const handleUpdateTimeSlot = (id: string, updates: Partial<TimeSlot>) => {
+    let finalUpdates = { ...updates };
+    
+    // If updating the label, check for duplicates and auto-append number
+    if (updates.label !== undefined) {
+      const baseLabel = updates.label.trim();
+      const otherSlots = settings.timeSlots.filter(slot => slot.id !== id);
+      const existingLabels = otherSlots.map(slot => slot.label);
+      
+      // Check if the new label already exists (excluding current slot)
+      if (existingLabels.includes(baseLabel)) {
+        // Generate unique label with number suffix
+        finalUpdates.label = generateUniqueLabel(baseLabel, id);
+      } else {
+        finalUpdates.label = baseLabel;
+      }
+    }
+    
     const newSlots = settings.timeSlots.map(slot => 
-      slot.id === id ? { ...slot, ...updates } : slot
+      slot.id === id ? { ...slot, ...finalUpdates } : slot
     );
     updateField('timeSlots', newSlots);
   };
@@ -59,9 +148,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
 
   const handleAddTimeSlot = () => {
     const lastSlot = settings.timeSlots[settings.timeSlots.length - 1];
+    const baseLabel = 'New Time Of Day';
+    const uniqueLabel = generateUniqueLabel(baseLabel);
+    
     const newSlot: TimeSlot = {
       id: Math.random().toString(36).substr(2, 9),
-      label: 'New Time Of Day',
+      label: uniqueLabel,
       startTime: lastSlot?.endTime || '00:00',
       endTime: '23:59',
       color: 'bg-blue-500',
@@ -90,6 +182,22 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
     return h * 60 + m;
   };
 
+  // Icon options used for Time of Day icon picker (can be extended with many more icons)
+  const iconChoices: IconOption[] = [
+    { key: 'Sun', label: 'Sunrise', Icon: Sun },
+    { key: 'CloudSun', label: 'Day', Icon: CloudSun },
+    { key: 'Moon', label: 'Night', Icon: Moon },
+    { key: 'Coffee', label: 'Coffee / Café', Icon: Coffee },
+    { key: 'Dumbbell', label: 'Workout / Gym', Icon: Dumbbell },
+    { key: 'BookOpen', label: 'Study / Read', Icon: BookOpen },
+    { key: 'Heart', label: 'Health / Self‑care', Icon: Heart },
+    { key: 'Briefcase', label: 'Work / Career', Icon: Briefcase },
+    { key: 'Music2', label: 'Music', Icon: Music2 },
+    { key: 'Utensils', label: 'Meals / Food', Icon: Utensils },
+    { key: 'BedDouble', label: 'Sleep', Icon: BedDouble },
+    { key: 'Gamepad2', label: 'Gaming / Fun', Icon: Gamepad2 },
+  ];
+
   const renderTimeOfDay = () => {
     const totalMinutes = 24 * 60;
     const sortedSlots = [...settings.timeSlots].sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
@@ -108,7 +216,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
           </div>
           <div className="h-0.5 w-full bg-gray-800 my-2 relative">
             {[0, 0.25, 0.5, 0.75, 1].map(p => (
-              <div key={p} className="absolute h-2 w-px bg-gray-700 -top-0.5" style={{ left: `${p*100}%` }}></div>
+              <div key={p} className="absolute h-2 w-px bg-gray-700 -top-0.5" style={{ left: `${p * 100}%` }}></div>
             ))}
           </div>
           <div className="flex h-10 rounded-md overflow-hidden shadow-inner border border-gray-800 bg-[#1a1a1a] relative">
@@ -120,11 +228,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
 
               const left = (start / totalMinutes) * 100;
               const width = ((end - start) / totalMinutes) * 100;
-              const Icon = IconMap[slot.icon];
+              const Icon = IconMap[slot.icon as keyof typeof IconMap] || Sun;
 
               return (
-                <div 
-                  key={slot.id} 
+                <div
+                  key={slot.id}
                   className={`absolute h-full ${slot.color} flex items-center justify-center border-r border-black/10 transition-all duration-300`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                 >
@@ -137,62 +245,85 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
 
         <div className="space-y-4">
           {settings.timeSlots.map((slot) => {
-            const Icon = IconMap[slot.icon];
-            const [startH, startM] = slot.startTime.split(':');
-            const [endH, endM] = slot.endTime.split(':');
+            const Icon = IconMap[slot.icon as keyof typeof IconMap] || Sun;
 
             return (
-              <div key={slot.id} className="flex items-center space-x-4 bg-[#1a1a1a] border border-gray-800 rounded-xl p-3 hover:border-gray-700 transition-colors group">
-                <div className={`w-10 h-10 ${slot.color} rounded-full flex items-center justify-center text-white shadow-lg flex-shrink-0`}>
-                  <Icon size={18} />
-                </div>
-                <div className="flex-1 flex items-center space-x-4 min-w-0">
-                  <input 
-                    type="text" 
+              <div
+                key={slot.id}
+                className="flex flex-col space-y-2 bg-[#1a1a1a] border border-gray-800 rounded-xl p-3 hover:border-gray-700 transition-colors group"
+              >
+                <div className="flex items-center space-x-4 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveIconSlotId(
+                        activeIconSlotId === slot.id ? null : slot.id
+                      )
+                    }
+                    className={`w-10 h-10 ${slot.color} rounded-full flex items-center justify-center text-white shadow-lg flex-shrink-0 border border-white/10 hover:border-white/60 transition-colors`}
+                  >
+                    <Icon size={18} />
+                  </button>
+                  <input
+                    type="text"
                     value={slot.label}
-                    onChange={(e) => handleUpdateTimeSlot(slot.id, { label: e.target.value })}
+                    onChange={(e) =>
+                      handleUpdateTimeSlot(slot.id, { label: e.target.value })
+                    }
                     className="bg-transparent border-none outline-none font-bold text-sm text-white w-32 flex-shrink-0"
+                    placeholder="Label"
                   />
-                  <div className="flex-1 flex items-center justify-end space-x-2">
-                    <div className="bg-white/5 border border-gray-800 rounded-md p-2 flex items-center space-x-2">
-                      <input 
-                        type="text" 
-                        value={startH}
-                        onChange={(e) => handleUpdateTimeSlot(slot.id, { startTime: `${e.target.value.padStart(2, '0')}:${startM}` })}
-                        className="w-5 bg-transparent text-xs text-center outline-none text-white font-mono"
-                      />
-                      <span className="text-gray-600">:</span>
-                      <input 
-                        type="text" 
-                        value={startM}
-                        onChange={(e) => handleUpdateTimeSlot(slot.id, { startTime: `${startH}:${e.target.value.padStart(2, '0')}` })}
-                        className="w-5 bg-transparent text-xs text-center outline-none text-white font-mono"
-                      />
-                    </div>
-                    <ChevronDown size={14} className="text-gray-500 rotate-[-90deg] flex-shrink-0" />
-                    <div className="bg-white/5 border border-gray-800 rounded-md p-2 flex items-center space-x-2">
-                      <input 
-                        type="text" 
-                        value={endH}
-                        onChange={(e) => handleUpdateTimeSlot(slot.id, { endTime: `${e.target.value.padStart(2, '0')}:${endM}` })}
-                        className="w-5 bg-transparent text-xs text-center outline-none text-white font-mono"
-                      />
-                      <span className="text-gray-600">:</span>
-                      <input 
-                        type="text" 
-                        value={endM}
-                        onChange={(e) => handleUpdateTimeSlot(slot.id, { endTime: `${endH}:${e.target.value.padStart(2, '0')}` })}
-                        className="w-5 bg-transparent text-xs text-center outline-none text-white font-mono"
+                  <div className="flex-1 flex items-center justify-end space-x-3">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[10px] text-gray-500 uppercase tracking-widest">
+                        Start
+                      </span>
+                      <input
+                        type="time"
+                        value={slot.startTime}
+                        onChange={(e) =>
+                          handleUpdateTimeSlot(slot.id, {
+                            startTime: e.target.value,
+                          })
+                        }
+                        className="bg-[#111111] border border-gray-700 rounded-md px-2 py-1.5 text-xs text-white outline-none"
                       />
                     </div>
-                    <button 
+                    <div className="flex items-center space-x-2">
+                      <span className="text-[10px] text-gray-500 uppercase tracking-widest">
+                        End
+                      </span>
+                      <input
+                        type="time"
+                        value={slot.endTime}
+                        onChange={(e) =>
+                          handleUpdateTimeSlot(slot.id, {
+                            endTime: e.target.value,
+                          })
+                        }
+                        className="bg-[#111111] border border-gray-700 rounded-md px-2 py-1.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <button
                       onClick={() => handleDeleteTimeSlot(slot.id)}
-                      className="p-2 text-red-500/40 hover:text-red-500 transition-colors ml-2"
+                      className="p-2 text-red-500/40 hover:text-red-500 transition-colors"
                     >
                       <Trash size={16} />
                     </button>
                   </div>
                 </div>
+
+                {activeIconSlotId === slot.id && (
+                  <div className="mt-2">
+                    <IconPicker
+                      options={iconChoices}
+                      onSelect={(key) => {
+                        handleUpdateTimeSlot(slot.id, { icon: key as keyof typeof IconMap });
+                        setActiveIconSlotId(null);
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -209,23 +340,124 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ initialTab, onClose, sett
     );
   };
 
+  const [profileImage, setProfileImage] = useState<string>('https://i.pravatar.cc/150');
+  // Initialize first/last name from user object (with sensible fallbacks)
+  const initialFirstName = (() => {
+    if (user?.firstName) return user.firstName;
+    if (user?.name) {
+      const parts = user.name.split(' ');
+      return parts[0] || '';
+    }
+    return '';
+  })();
+  const initialLastName = (() => {
+    if (user?.lastName) return user.lastName;
+    if (user?.name) {
+      const parts = user.name.split(' ');
+      if (parts.length > 1) {
+        return parts.slice(1).join(' ');
+      }
+    }
+    return '';
+  })();
+
+  const [firstName, setFirstName] = useState<string>(initialFirstName);
+  const [lastName, setLastName] = useState<string>(initialLastName);
+  const [profileError, setProfileError] = useState<string>('');
+  const [profileSaving, setProfileSaving] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!onUpdateUser) return;
+
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+
+    if (!trimmedFirst || !trimmedLast) {
+      setProfileError('First Name and Last Name are required.');
+      return;
+    }
+
+    if (trimmedFirst.length < 2 || trimmedLast.length < 2) {
+      setProfileError('Names should be at least 2 characters.');
+      return;
+    }
+
+    setProfileSaving(true);
+    try {
+      await onUpdateUser({ firstName: trimmedFirst, lastName: trimmedLast });
+      setProfileError('');
+    } catch (err) {
+      console.error(err);
+      setProfileError('Failed to save profile. Please try again.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   const renderProfile = () => (
     <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="flex items-center space-x-6">
-        <div className="w-20 h-20 rounded-full bg-blue-500 flex items-center justify-center border-4 border-[#1a1a1a] shadow-xl overflow-hidden">
-           <img src="https://i.pravatar.cc/150?u=joshua" alt="User" className="w-full h-full object-cover" />
+      <div className="flex flex-col items-center space-y-4">
+        <div className="relative">
+          <div 
+            onClick={() => fileInputRef.current?.click()}
+            className="w-20 h-20 rounded-full bg-blue-500 flex items-center justify-center border-4 border-[#1a1a1a] shadow-xl overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+          >
+            <img src={profileImage} alt="User" className="w-full h-full object-cover" />
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="mt-2 text-xs text-gray-400 hover:text-white transition-colors"
+          >
+            Upload Profile
+          </button>
         </div>
-        <div className="flex-1 flex space-x-4">
+        <div className="flex-1 flex space-x-4 w-full">
           <input 
             type="text" 
-            defaultValue="Barcoma," 
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
             className="flex-1 bg-[#1a1a1a] border border-gray-800 rounded-lg p-3 text-sm focus:border-[#3b66d4] outline-none text-white" 
+            placeholder="First Name"
           />
           <input 
             type="text" 
-            defaultValue="Joshua D." 
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
             className="flex-1 bg-[#1a1a1a] border border-gray-800 rounded-lg p-3 text-sm focus:border-[#3b66d4] outline-none text-white" 
+            placeholder="Last Name"
           />
+        </div>
+        <div className="w-full flex items-center justify-between pt-2">
+          <div className="text-xs text-red-400 min-h-[1rem]">
+            {profileError && <span>{profileError}</span>}
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveProfile}
+            disabled={profileSaving}
+            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#3b66d4] text-white hover:bg-[#4d79e9] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+          >
+            {profileSaving ? 'Saving...' : 'Save Profile'}
+          </button>
         </div>
       </div>
 

@@ -10,13 +10,21 @@ import {
   Plus, 
   ShieldCheck, 
   Zap,
-  CreditCard,
-  BookOpen,
   ChevronRight,
   LogOut,
-  User
+  User,
+  Heart,
+  BookOpen,
+  Dumbbell,
+  Briefcase,
+  Coffee,
+  Music2,
+  Home,
+  Target
 } from 'lucide-react';
 import { TimeSlot } from '../App';
+import { User as AuthUser } from '../types';
+import IconPicker, { IconOption } from './IconPicker';
 
 interface SidebarProps {
   activeView: string;
@@ -27,13 +35,30 @@ interface SidebarProps {
   onSignOut: () => void;
   theme?: 'light' | 'dark';
   timeSlots?: TimeSlot[];
+  user?: AuthUser | null;
 }
 
 const IconMap = {
-  Sun: Sun,
-  CloudSun: CloudSun,
-  Moon: Moon
+  Sun,
+  CloudSun,
+  Moon,
 };
+
+// Icons that can be assigned to Areas (sidebar)
+const areaIconOptions: IconOption[] = [
+  { key: 'Folder', label: 'Folder', Icon: Folder },
+  { key: 'Sun', label: 'Sunrise / Morning', Icon: Sun },
+  { key: 'CloudSun', label: 'Day / Afternoon', Icon: CloudSun },
+  { key: 'Moon', label: 'Night / Evening', Icon: Moon },
+  { key: 'Heart', label: 'Health / Self‑care', Icon: Heart },
+  { key: 'BookOpen', label: 'Study / Learning', Icon: BookOpen },
+  { key: 'Dumbbell', label: 'Workout / Gym', Icon: Dumbbell },
+  { key: 'Briefcase', label: 'Work / Career', Icon: Briefcase },
+  { key: 'Coffee', label: 'Coffee / Break', Icon: Coffee },
+  { key: 'Music2', label: 'Music / Creative', Icon: Music2 },
+  { key: 'Home', label: 'Home / Family', Icon: Home },
+  { key: 'Target', label: 'Goals / Focus', Icon: Target },
+];
 
 const Sidebar: React.FC<SidebarProps> = ({ 
   activeView, 
@@ -43,7 +68,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onSignOut,
   theme = 'dark',
-  timeSlots = []
+  timeSlots = [],
+  user = null
 }) => {
   const [expandedSections, setExpandedSections] = useState({
     timeOfDay: true,
@@ -54,6 +80,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   const [isAddingArea, setIsAddingArea] = useState(false);
   const [newAreaName, setNewAreaName] = useState('');
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [areaIcons, setAreaIcons] = useState<Record<string, string>>({});
+  const [areaIconPickerFor, setAreaIconPickerFor] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -74,6 +102,26 @@ const Sidebar: React.FC<SidebarProps> = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Load & persist area icon choices in localStorage (simple front-end persistence)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('habitflow_area_icons');
+      if (raw) {
+        setAreaIcons(JSON.parse(raw));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('habitflow_area_icons', JSON.stringify(areaIcons));
+    } catch {
+      // ignore
+    }
+  }, [areaIcons]);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({
@@ -114,15 +162,12 @@ const Sidebar: React.FC<SidebarProps> = ({
   const preferences = [
     { name: 'Habits', icon: <ShieldCheck size={18} />, id: 'pref:habits' },
     { name: 'Off Mode', icon: <Zap size={18} />, id: 'pref:off' },
-    { name: 'Payment', icon: <CreditCard size={18} />, id: 'pref:payment' },
     { name: 'App Settings', icon: <Settings size={18} />, id: 'pref:settings' },
-    { name: 'Resources', icon: <BookOpen size={18} />, id: 'pref:resources' },
   ];
 
   const handlePreferenceClick = (id: string) => {
     if (id === 'pref:settings') onOpenSettings('General');
     else if (id === 'pref:off') onOpenSettings('Off Mode');
-    else if (id === 'pref:payment') onOpenSettings('Payment');
     else onSelectView(id);
   };
 
@@ -142,17 +187,34 @@ const Sidebar: React.FC<SidebarProps> = ({
   );
 
   return (
-    <aside className={`w-64 ${isLight ? 'bg-white border-gray-200' : 'bg-[#121212] border-gray-800'} border-r flex flex-col p-4 space-y-4 select-none overflow-y-auto h-full relative`}>
+    <aside className={`w-80 ${isLight ? 'bg-white border-gray-200' : 'bg-[#121212] border-gray-800'} border-r flex flex-col p-4 space-y-4 select-none overflow-y-auto scrollbar-hide h-full relative`}>
       <div className="relative" ref={userMenuRef}>
         <div 
           onClick={() => setShowUserMenu(!showUserMenu)}
           className={`flex items-center space-x-3 p-2 rounded-lg cursor-pointer transition-colors border ${showUserMenu ? (isLight ? 'bg-gray-100 border-gray-300' : 'bg-[#2a2a2a] border-gray-700') : (isLight ? 'bg-gray-50 border-gray-200 hover:bg-gray-100' : 'bg-[#2a2a2a]/40 border-gray-800/50 hover:bg-gray-800')}`}
         >
           <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center overflow-hidden flex-shrink-0 border border-gray-300 shadow-sm">
-            <img src="https://i.pravatar.cc/150?u=joshua" alt="Profile" className="w-full h-full object-cover" />
+            <img 
+              src={`https://i.pravatar.cc/150?u=${encodeURIComponent(user?.email || 'habitify')}`} 
+              alt="Profile" 
+              className="w-full h-full object-cover" 
+            />
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className={`text-sm font-medium truncate ${isLight ? 'text-gray-900' : 'text-white'}`}>Barcoma, Joshua D.</p>
+            <p className={`text-sm font-medium ${isLight ? 'text-gray-900' : 'text-white'} whitespace-normal leading-tight`}>
+              {(() => {
+                const parts: string[] = [];
+                if (user?.firstName) parts.push(user.firstName);
+                if (user?.lastName) parts.push(user.lastName);
+                const fromNames = parts.join(' ').trim();
+                const fallbackFromNameField = user?.name?.trim() || '';
+                const fallbackFromEmail = user?.email?.split('@')[0] || '';
+                return fromNames || fallbackFromNameField || fallbackFromEmail || 'Your Name';
+              })()}
+            </p>
+            <p className="text-xs text-gray-400 whitespace-normal leading-tight">
+              {user?.userType || 'Standard User'}
+            </p>
           </div>
         </div>
 
@@ -194,29 +256,60 @@ const Sidebar: React.FC<SidebarProps> = ({
         />
         {expandedSections.timeOfDay && (
           <div className="space-y-1">
-            {timeSlots.map((slot) => {
-              const Icon = IconMap[slot.icon];
-              // Matches the Morning active slot in screenshot
-              const isNow = slot.label === 'Morning';
-              return (
-                <button
-                  key={slot.id}
-                  onClick={() => onSelectView(slot.label)}
-                  className={sidebarButtonClass(slot.label)}
-                >
-                  <div className="flex items-center space-x-3">
-                    <Icon size={18} className={isActive(slot.label) ? 'text-white' : 'text-gray-500'} />
-                    <span className="text-sm font-medium">{slot.label}</span>
-                    {isNow && (
-                      <span className="text-[10px] text-blue-500 flex items-center">
-                        <div className="w-1 h-1 rounded-full bg-blue-500 mr-1" />
-                        now
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+            {timeSlots
+              .filter(slot => slot.label && slot.label.trim() !== '') // Only filter out empty labels
+              .map((slot) => {
+                const Icon =
+                  IconMap[slot.icon as keyof typeof IconMap] || Sun;
+                
+                // Determine if this time slot is currently active based on current time
+                const isNow = (() => {
+                  const now = new Date();
+                  const currentHour = now.getHours();
+                  const currentMinute = now.getMinutes();
+                  const currentTime = currentHour * 60 + currentMinute; // Convert to minutes
+                  
+                  const [startHour, startMinute] = slot.startTime.split(':').map(Number);
+                  const [endHour, endMinute] = slot.endTime.split(':').map(Number);
+                  const startTime = startHour * 60 + startMinute;
+                  let endTime = endHour * 60 + endMinute;
+                  
+                  // Handle case where endTime is 00:00 (next day)
+                  if (endTime === 0) {
+                    endTime = 24 * 60; // 24:00 = 1440 minutes
+                  }
+                  
+                  // Check if current time falls within this slot's range
+                  if (startTime <= endTime) {
+                    // Normal case: startTime < endTime (e.g., 12:00 to 18:00)
+                    return currentTime >= startTime && currentTime < endTime;
+                  } else {
+                    // Wraps around midnight (e.g., 18:00 to 00:00)
+                    return currentTime >= startTime || currentTime < endTime;
+                  }
+                })();
+                
+                const timeSlotViewId = `timeSlot:${slot.id}`;
+                const isSlotActive = isActive(timeSlotViewId);
+                return (
+                  <button
+                    key={slot.id}
+                    onClick={() => onSelectView(timeSlotViewId)}
+                    className={sidebarButtonClass(timeSlotViewId)}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <Icon size={18} className={isSlotActive ? 'text-white' : 'text-gray-500'} />
+                      <span className="text-sm font-medium">{slot.label}</span>
+                      {isNow && (
+                        <span className="text-[10px] text-blue-500 flex items-center">
+                          <div className="w-1 h-1 rounded-full bg-blue-500 mr-1" />
+                          now
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
           </div>
         )}
       </div>
@@ -228,19 +321,50 @@ const Sidebar: React.FC<SidebarProps> = ({
           onToggle={() => toggleSection('areas')} 
         />
         {expandedSections.areas && (
-          <div className="space-y-1">
-            {areas.map((area) => (
-              <button 
-                key={area}
-                onClick={() => onSelectView(`area:${area}`)}
-                className={sidebarButtonClass(`area:${area}`)}
-              >
-                <div className="flex items-center space-x-3">
-                  <Folder size={18} className={isActive(`area:${area}`) ? 'text-white' : 'text-gray-500'} />
-                  <span className="text-sm">{area}</span>
+          <div className="space-y-1 relative">
+            {areas.map((area) => {
+              const iconKey = areaIcons[area] || 'Folder';
+              const iconDef = areaIconOptions.find(opt => opt.key === iconKey) || areaIconOptions[0];
+              const AreaIconComp = iconDef.Icon;
+              const isThisPickerOpen = areaIconPickerFor === area;
+
+              return (
+                <div key={area} className="relative">
+                  <button 
+                    onClick={() => onSelectView(`area:${area}`)}
+                    className={sidebarButtonClass(`area:${area}`)}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAreaIconPickerFor(isThisPickerOpen ? null : area);
+                        }}
+                        className={`w-7 h-7 rounded-md flex items-center justify-center border text-gray-300 ${
+                          isActive(`area:${area}`) ? 'border-white/60 bg-white/10' : 'border-gray-700 bg-[#1b1b1b]'
+                        }`}
+                      >
+                        <AreaIconComp size={16} />
+                      </button>
+                      <span className="text-sm">{area}</span>
+                    </div>
+                  </button>
+
+                  {isThisPickerOpen && (
+                    <div className="mt-2 ml-8 z-40">
+                      <IconPicker
+                        options={areaIconOptions}
+                        onSelect={(key) => {
+                          setAreaIcons(prev => ({ ...prev, [area]: key }));
+                          setAreaIconPickerFor(null);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
-              </button>
-            ))}
+              );
+            })}
             
             {isAddingArea ? (
               <div className={`w-full flex items-center space-x-3 p-1.5 rounded-lg ${isLight ? 'bg-white border-gray-300' : 'bg-[#2a2a2a] border-gray-700/50'} border`}>
