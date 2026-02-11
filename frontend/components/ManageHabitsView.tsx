@@ -245,7 +245,7 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
 
   return (
     <div className="h-full flex animate-in fade-in duration-500">
-      <div className={`w-[320px] border-r ${borderClass} flex flex-col bg-[#121212]`}>
+      <div className={`w-[320px] border-r ${borderClass} flex flex-col ${isLight ? 'bg-white' : 'bg-[#121212]'}`}>
         <div className={`px-6 h-16 flex items-center border-b ${borderClass}`}>
           <h2 className="text-sm font-black tracking-tight text-white uppercase">Manage Habits</h2>
         </div>
@@ -292,7 +292,7 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col bg-[#121212]">
+      <div className={`flex-1 flex flex-col ${isLight ? 'bg-white' : 'bg-[#121212]'}`}>
         <div className={`px-6 h-16 flex items-center justify-between border-b ${borderClass}`}>
           <h2 className="text-sm font-black tracking-tight text-white uppercase">Habits</h2>
           <div className="relative w-64">
@@ -302,7 +302,7 @@ const ManageHabitsView: React.FC<ManageHabitsViewProps> = ({
               placeholder="Search" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-gray-800 rounded-lg py-1.5 pl-9 pr-3 text-xs text-white outline-none focus:border-gray-700 transition-colors"
+              className={`w-full ${isLight ? 'bg-white border border-gray-300 text-gray-900' : 'bg-[#1a1a1a] border border-gray-800 text-white'} rounded-lg py-1.5 pl-9 pr-3 text-xs outline-none ${isLight ? 'focus:border-gray-400' : 'focus:border-gray-700'} transition-colors`}
             />
           </div>
         </div>

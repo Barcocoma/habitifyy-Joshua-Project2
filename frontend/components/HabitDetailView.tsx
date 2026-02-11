@@ -170,7 +170,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
   }, [habit.id, habitLogs, habit.description, habit.actionList]);
   
   const isLight = theme === 'light';
-  const bgClass = isLight ? 'bg-[#f9fafb]' : 'bg-[#121212]';
+  const bgClass = isLight ? 'bg-white' : 'bg-[#121212]';
   const borderClass = isLight ? 'border-gray-200' : 'border-gray-800';
   const textClass = isLight ? 'text-gray-900' : 'text-white';
   const mutedTextClass = isLight ? 'text-gray-500' : 'text-gray-400';
@@ -535,15 +535,26 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
       parsedDate = new Date(dateStr + 'T00:00:00');
     }
     
-    // Validate that the date is not in the future
+    // Validate that the date is from start date to today (not before start date, not future)
     if (parsedDate) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       parsedDate.setHours(0, 0, 0, 0);
       
+      // Check if date is in the future
       if (parsedDate > today) {
         onToast?.('Bawal ang advance na date. Pwede lang ang ngayon o nakaraan.', 'error');
         return;
+      }
+      
+      // Check if date is before start date
+      const startDate = parseStartDate(habit.startDate);
+      if (startDate) {
+        startDate.setHours(0, 0, 0, 0);
+        if (parsedDate < startDate) {
+          onToast?.(`Bawal ang date bago sa start date (${habit.startDate}). Pwede lang mula sa start date hanggang today.`, 'error');
+          return;
+        }
       }
     }
     
@@ -724,7 +735,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
 
   return (
     <div className={`h-full flex flex-col ${bgClass} animate-in fade-in duration-500`}>
-      <div className={`min-h-[64px] flex items-center px-4 md:px-6 border-b ${borderClass} justify-between sticky top-0 z-50 bg-[#121212]/80 backdrop-blur-md`}>
+      <div className={`min-h-[64px] flex items-center px-4 md:px-6 border-b ${borderClass} justify-between sticky top-0 z-50 ${isLight ? 'bg-white/80' : 'bg-[#121212]/80'} backdrop-blur-md`}>
         <div className="flex items-center space-x-3 md:space-x-6 min-w-0">
           <button onClick={onBack} className="p-2 -ml-2 text-gray-500 hover:text-white transition-colors shrink-0">
             <ChevronLeft size={20} />
@@ -749,8 +760,8 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
 
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-800 border border-gray-800 rounded-xl overflow-hidden shadow-xl">
-             <div className="bg-[#1a1a1a] p-3 md:p-4 flex flex-col items-center justify-center">
+          <div className={`grid grid-cols-2 md:grid-cols-4 gap-px ${isLight ? 'bg-gray-200 border border-gray-300' : 'bg-gray-800 border border-gray-800'} rounded-xl overflow-hidden shadow-xl`}>
+             <div className={`${isLight ? 'bg-white' : 'bg-[#1a1a1a]'} p-3 md:p-4 flex flex-col items-center justify-center`}>
                 <p className="text-[8px] md:text-[9px] font-black text-gray-600 uppercase tracking-widest flex items-center space-x-1">
                    <Check size={10} className="text-green-500" />
                    <span>Completed</span>
@@ -759,7 +770,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   {stats.completed}d {stats.completed > 0 ? <span className="text-green-500 text-[9px] md:text-[10px]">▲ {stats.completed}d</span> : <span className="text-gray-500 text-[9px] md:text-[10px]">---</span>}
                 </p>
              </div>
-             <div className="bg-[#1a1a1a] p-3 md:p-4 flex flex-col items-center justify-center">
+             <div className={`${isLight ? 'bg-white' : 'bg-[#1a1a1a]'} p-3 md:p-4 flex flex-col items-center justify-center`}>
                 <p className="text-[8px] md:text-[9px] font-black text-gray-600 uppercase tracking-widest flex items-center space-x-1">
                    <X size={10} className="text-red-500" />
                    <span>Failed</span>
@@ -768,7 +779,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   {stats.failed}d {stats.failed > 0 ? <span className="text-red-500 text-[9px] md:text-[10px]">▲ {stats.failed}d</span> : <span className="text-gray-500 text-[9px] md:text-[10px]">---</span>}
                 </p>
              </div>
-             <div className="bg-[#1a1a1a] p-3 md:p-4 flex flex-col items-center justify-center">
+             <div className={`${isLight ? 'bg-white' : 'bg-[#1a1a1a]'} p-3 md:p-4 flex flex-col items-center justify-center`}>
                 <p className="text-[8px] md:text-[9px] font-black text-gray-600 uppercase tracking-widest flex items-center space-x-1">
                    <ChevronRight size={10} className="text-blue-500" />
                    <span>Skipped</span>
@@ -777,7 +788,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   {stats.skipped}d {stats.skipped > 0 ? <span className="text-blue-500 text-[9px] md:text-[10px]">▲ {stats.skipped}d</span> : <span className="text-gray-500 text-[9px] md:text-[10px]">---</span>}
                 </p>
              </div>
-             <div className="bg-[#1a1a1a] p-3 md:p-4 flex flex-col items-center justify-center">
+             <div className={`${isLight ? 'bg-white' : 'bg-[#1a1a1a]'} p-3 md:p-4 flex flex-col items-center justify-center`}>
                 <p className="text-[8px] md:text-[9px] font-black text-gray-600 uppercase tracking-widest flex items-center space-x-1">
                    <MoreHorizontal size={10} className="text-gray-400" />
                    <span>Total</span>
@@ -789,7 +800,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
           </div>
 
           <div className="flex flex-col xl:flex-row gap-6">
-            <div className="xl:w-1/3 bg-[#1a1a1a] border border-gray-800 rounded-2xl p-6 md:p-8 flex flex-col items-center justify-center relative overflow-hidden group">
+            <div className={`xl:w-1/3 ${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-2xl p-6 md:p-8 flex flex-col items-center justify-center relative overflow-hidden group`}>
                <div className="absolute inset-0 bg-gradient-to-b from-orange-500/5 to-transparent pointer-events-none"></div>
                <div className="relative z-10 flex flex-col items-center">
                   <div className="w-20 h-20 md:w-24 md:h-24 mb-6 relative flex items-center justify-center">
@@ -841,7 +852,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                </div>
             </div>
 
-            <div className="xl:flex-1 bg-[#1a1a1a] border border-gray-800 rounded-2xl p-4 md:p-6 flex flex-col overflow-x-auto">
+            <div className={`xl:flex-1 ${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-2xl p-4 md:p-6 flex flex-col overflow-x-auto`}>
               <div className="flex items-center justify-between mb-6 px-2 min-w-[500px]">
                  <button className="p-1 text-gray-600 hover:text-white transition-colors"><ChevronLeft size={16} /></button>
                  <div className="flex space-x-12 md:space-x-32">
@@ -925,7 +936,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6">
-            <div className="bg-[#1a1a1a] border border-gray-800 rounded-2xl p-5 md:p-6 flex flex-col min-h-[200px] md:min-h-[240px]">
+            <div className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-2xl p-5 md:p-6 flex flex-col min-h-[200px] md:min-h-[240px]`}>
               <h4 className="text-[10px] font-black text-white uppercase tracking-widest mb-4">Streaks</h4>
               {(() => {
                 // If current streak is 0, don't show any streaks
@@ -1026,7 +1037,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                             <span className="text-[8px] md:text-[9px] font-bold text-white">{streak.length}</span>
                             <span className="text-[8px] md:text-[9px] font-bold text-gray-500 uppercase">{endStr}</span>
                           </div>
-                          <div className="w-full h-4 md:h-6 bg-gray-800 rounded-full overflow-hidden">
+                          <div className={`w-full h-4 md:h-6 ${isLight ? 'bg-gray-200' : 'bg-gray-800'} rounded-full overflow-hidden`}>
                             <div 
                               className="h-full bg-[#3b66d4] rounded-full transition-all"
                               style={{ width: `${widthPercent}%` }}
@@ -1040,7 +1051,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
               })()}
             </div>
 
-            <div className="bg-[#1a1a1a] border border-gray-800 rounded-2xl p-5 md:p-6 flex flex-col min-h-[200px] md:min-h-[240px]">
+            <div className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-2xl p-5 md:p-6 flex flex-col min-h-[200px] md:min-h-[240px]`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
                    <h4 className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
@@ -1055,13 +1066,13 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                        : '0'} {habit.goal.unit}
                    </p>
                 </div>
-                <div className="bg-[#222] border border-gray-800 rounded-lg p-0.5 flex self-start sm:self-auto overflow-x-auto scrollbar-hide shrink-0">
+                <div className={`${isLight ? 'bg-gray-100 border border-gray-300' : 'bg-[#222] border border-gray-800'} rounded-lg p-0.5 flex self-start sm:self-auto overflow-x-auto scrollbar-hide shrink-0`}>
                    {(['Day', 'Week', 'Month', 'Year'] as const).map((t) => (
                      <button 
                        key={t}
                        onClick={() => setSelectedPeriod(t)}
                        className={`px-2 py-1 text-[8px] md:text-[9px] font-black uppercase rounded-md transition-all whitespace-nowrap ${
-                         selectedPeriod === t ? 'bg-[#333] text-white' : 'text-gray-600 hover:text-gray-300'
+                         selectedPeriod === t ? (isLight ? 'bg-blue-100 text-blue-700' : 'bg-[#333] text-white') : (isLight ? 'text-gray-600 hover:text-gray-800' : 'text-gray-600 hover:text-gray-300')
                        }`}
                      >
                        {t}
@@ -1238,17 +1249,17 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
         </div>
 
         {/* Right Sidebar Column: Notes/Log History/About Tabs */}
-        <div className={`w-full lg:w-80 border-t lg:border-t-0 lg:border-l ${borderClass} flex flex-col bg-[#121212] shrink-0 min-h-[400px]`}>
+        <div className={`w-full lg:w-80 border-t lg:border-t-0 lg:border-l ${borderClass} flex flex-col ${isLight ? 'bg-white' : 'bg-[#121212]'} shrink-0 min-h-[400px]`}>
           {/* Tab Navigation */}
-          <div className={`flex border-b ${borderClass} bg-[#1a1a1a]`}>
+          <div className={`flex border-b ${borderClass} ${isLight ? 'bg-white' : 'bg-[#1a1a1a]'}`}>
             {(['Notes', 'Log History', 'About'] as const).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={`flex-1 px-4 py-3 text-xs font-bold transition-colors ${
                   activeTab === tab
-                    ? 'text-white bg-[#121212] border-b-2 border-[#3b66d4]'
-                    : 'text-gray-500 hover:text-gray-300'
+                    ? (isLight ? 'text-blue-700 bg-blue-50 border-b-2 border-[#3b66d4]' : 'text-white bg-[#121212] border-b-2 border-[#3b66d4]')
+                    : (isLight ? 'text-gray-500 hover:text-gray-700' : 'text-gray-500 hover:text-gray-300')
                 }`}
               >
                 {tab}
@@ -1268,7 +1279,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                       </div>
                     ) : (
                       notesHistory.map((n) => (
-                        <div key={n.id} className="bg-[#1a1a1a] border border-gray-800 rounded-xl p-4 space-y-3 group relative">
+                        <div key={n.id} className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-xl p-4 space-y-3 group relative`}>
                           <div className="flex items-start justify-between">
                             <div className="flex items-center space-x-2">
                               {n.mood && <span className="text-lg">{getMoodEmoji(n.mood)}</span>}
@@ -1286,7 +1297,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                           {n.imageUrl && (
                             <img src={n.imageUrl} alt="Note attachment" className="w-full rounded-lg object-cover max-h-48" />
                           )}
-                          <div className="text-xs text-gray-300 leading-relaxed font-medium">
+                          <div className={`text-xs ${isLight ? 'text-gray-700' : 'text-gray-300'} leading-relaxed font-medium`}>
                             {n.text}
                           </div>
                         </div>
@@ -1295,7 +1306,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   </div>
                 </div>
 
-                <div className={`p-4 border-t ${borderClass} bg-[#1a1a1a]`}>
+                <div className={`p-4 border-t ${borderClass} ${isLight ? 'bg-white' : 'bg-[#1a1a1a]'}`}>
                   <textarea 
                     ref={textareaRef}
                     placeholder="Enter your thoughts..."
@@ -1337,7 +1348,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                           <Smile size={16} />
                         </button>
                         {showMoodPicker && (
-                          <div className="absolute bottom-full left-0 mb-2 bg-[#1a1a1a] border border-gray-800 rounded-lg p-2 shadow-xl z-50">
+                          <div className={`absolute bottom-full left-0 mb-2 ${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-lg p-2 shadow-xl z-50`}>
                             <div className="grid grid-cols-5 gap-2">
                               {(['Terrible', 'Bad', 'Okay', 'Good', 'Great'] as MoodValue[]).map((mood) => (
                                 <button
@@ -1347,7 +1358,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                                     setShowMoodPicker(false);
                                   }}
                                   className={`p-2 rounded-lg transition-colors ${
-                                    selectedMood === mood ? 'bg-blue-500/20 border border-blue-500' : 'hover:bg-gray-800'
+                                    selectedMood === mood ? 'bg-blue-500/20 border border-blue-500' : (isLight ? 'hover:bg-gray-100' : 'hover:bg-gray-800')
                                   }`}
                                 >
                                   <span className="text-lg">{getMoodEmoji(mood)}</span>
@@ -1371,7 +1382,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                     </div>
                     <button 
                       onClick={handleAddNote}
-                      className={`p-2 rounded-full transition-all ${(note.trim() || selectedImage) ? 'bg-[#3b66d4] text-white shadow-lg shadow-blue-900/40' : 'bg-gray-800 text-gray-600'}`}
+                      className={`p-2 rounded-full transition-all ${(note.trim() || selectedImage) ? 'bg-[#3b66d4] text-white shadow-lg shadow-blue-900/40' : (isLight ? 'bg-gray-200 text-gray-500' : 'bg-gray-800 text-gray-600')}`}
                       disabled={!note.trim() && !selectedImage}
                     >
                       <Send size={16} />
@@ -1397,7 +1408,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                       {entries.map((entry) => (
                         <div 
                           key={entry.id} 
-                          className={`group flex items-center space-x-3 bg-[#1a1a1a] border rounded-lg p-3 cursor-pointer transition-colors ${
+                          className={`group flex items-center space-x-3 ${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-lg p-3 cursor-pointer transition-colors ${
                             selectedLogEntries.has(entry.id) 
                               ? 'border-blue-500 bg-blue-500/10' 
                               : 'border-gray-800 hover:border-gray-700'
@@ -1420,7 +1431,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                             {selectedLogEntries.has(entry.id) && <Check size={10} className="text-white" />}
                           </div>
                           <List size={16} className="text-gray-500" />
-                          <span className="flex-1 text-xs text-gray-300 font-medium">
+                          <span className={`flex-1 text-xs ${isLight ? 'text-gray-700' : 'text-gray-300'} font-medium`}>
                             {entry.value} {entry.unit}
                           </span>
                           <span className="text-[10px] text-gray-500 font-bold">
@@ -1455,21 +1466,21 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                     </div>
                   ))
                 )}
-                <div className="bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 space-y-3">
+                <div className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-lg p-4 space-y-3`}>
                   <div className="flex items-center space-x-2">
                     <input
                       type="text"
                       placeholder="1 / 31 / 2026"
                       value={logDate}
                       onChange={(e) => setLogDate(e.target.value)}
-                      className="flex-1 bg-[#121212] border border-gray-800 rounded px-3 py-2 text-xs text-gray-300 outline-none focus:border-[#3b66d4]"
+                      className={`flex-1 ${isLight ? 'bg-white border border-gray-300 text-gray-900' : 'bg-[#121212] border border-gray-800 text-gray-300'} rounded px-3 py-2 text-xs outline-none focus:border-[#3b66d4]`}
                     />
                     <input
                       type="text"
                       placeholder={habit.goal.unit}
                       value={logValue}
                       onChange={(e) => setLogValue(e.target.value)}
-                      className="w-20 bg-[#121212] border border-gray-800 rounded px-3 py-2 text-xs text-gray-300 outline-none focus:border-[#3b66d4]"
+                      className={`w-20 ${isLight ? 'bg-white border border-gray-300 text-gray-900' : 'bg-[#121212] border border-gray-800 text-gray-300'} rounded px-3 py-2 text-xs outline-none focus:border-[#3b66d4]`}
                     />
                   </div>
                   <button 
@@ -1478,7 +1489,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                     className={`w-full text-white text-xs font-bold py-2.5 rounded-lg transition-colors ${
                       logDate && logValue
                         ? 'bg-[#3b66d4] hover:bg-[#4d79e9]'
-                        : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+                        : (isLight ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-800 text-gray-600 cursor-not-allowed')
                     }`}
                   >
                     Add Log
@@ -1500,7 +1511,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                     }}
                     onBlur={handleSaveDescription}
                     placeholder="Write a short description about your habit and what it means to you"
-                    className="w-full bg-[#1a1a1a] border border-gray-800 rounded-lg p-3 text-xs text-gray-300 placeholder-gray-600 resize-none min-h-[100px] outline-none focus:border-[#3b66d4]"
+                    className={`w-full ${isLight ? 'bg-white border border-gray-300 text-gray-900 placeholder-gray-400' : 'bg-[#1a1a1a] border border-gray-800 text-gray-300 placeholder-gray-600'} rounded-lg p-3 text-xs resize-none min-h-[100px] outline-none focus:border-[#3b66d4]`}
                   />
                 </div>
 
@@ -1515,7 +1526,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   </button>
                   
                   {showActionTimePicker && (
-                    <div className="bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 space-y-3">
+                    <div className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-lg p-4 space-y-3`}>
                       <input
                         type="text"
                         placeholder="Action description"
@@ -1529,7 +1540,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                           placeholder="M / D / YYYY"
                           value={newActionDate}
                           onChange={(e) => setNewActionDate(e.target.value)}
-                          className="flex-1 bg-[#121212] border border-gray-800 rounded px-3 py-2 text-xs text-gray-300 outline-none focus:border-[#3b66d4]"
+                          className={`flex-1 ${isLight ? 'bg-white border border-gray-300 text-gray-900' : 'bg-[#121212] border border-gray-800 text-gray-300'} rounded px-3 py-2 text-xs outline-none focus:border-[#3b66d4]`}
                         />
                         <CalendarIcon 
                           size={16} 
@@ -1559,7 +1570,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                           className={`flex-1 text-white text-xs font-bold py-2 rounded-lg transition-colors ${
                             newActionText.trim() && newActionTime && newActionDate
                               ? 'bg-[#3b66d4] hover:bg-[#4d79e9]'
-                              : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+                              : (isLight ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-800 text-gray-600 cursor-not-allowed')
                           }`}
                         >
                           Save
@@ -1581,7 +1592,7 @@ const HabitDetailView: React.FC<HabitDetailViewProps> = ({ habit, onBack, theme,
                   
                   <div className="space-y-2">
                     {actionList.map((action) => (
-                      <div key={action.id} className="bg-[#1a1a1a] border border-gray-800 rounded-lg p-3 flex items-center justify-between">
+                      <div key={action.id} className={`${isLight ? 'bg-white border border-gray-300' : 'bg-[#1a1a1a] border border-gray-800'} rounded-lg p-3 flex items-center justify-between`}>
                         <div className="flex items-center space-x-2">
                           <Clock size={14} className="text-gray-500" />
                           <span className="text-xs text-gray-300 font-medium">{action.label}</span>

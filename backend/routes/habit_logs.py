@@ -53,16 +53,10 @@ async def create_habit_log(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_user)
 ):
-    # Validate that the date is not in the future
+    # Validate date format - allow any date (past, present, or future)
     try:
         log_date = datetime.strptime(habit_log.date, "%Y-%m-%d").date()
-        today = date_type.today()
-        
-        if log_date > today:
-            raise HTTPException(
-                status_code=400, 
-                detail="Cannot log entries for future dates. Please select today or a past date."
-            )
+        # No restriction on future dates - users can mark habits for any date they want
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date format. Expected YYYY-MM-DD.")
     

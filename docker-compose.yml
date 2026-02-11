@@ -20,6 +20,7 @@ services:
       retries: 5
     networks:
       - habitify-network
+    restart: unless-stopped
 
   api:
     build:
@@ -28,6 +29,8 @@ services:
     container_name: habitify_api
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       DATABASE_URL: mysql+pymysql://root:root@db:3306/habitify
     depends_on:
@@ -38,23 +41,22 @@ services:
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     networks:
       - habitify-network
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.dev
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=/api
     container_name: habitify_frontend
     ports:
-      - "3000:3000"
-    environment:
-      - VITE_API_URL=http://localhost:8000/api
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - "8080:80"
     depends_on:
       - api
     networks:
       - habitify-network
+    restart: unless-stopped
 
 networks:
   habitify-network:

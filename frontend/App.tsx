@@ -499,27 +499,9 @@ const App: React.FC = () => {
   const handleUpdateLog = async (id: string, status: 'completed' | 'skipped' | 'failed', date?: string) => {
     const logDate = date || formatDateString(new Date());
     
-    // Validate that the date is not in the future
-    const selectedDateObj = new Date(logDate + 'T00:00:00');
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    selectedDateObj.setHours(0, 0, 0, 0);
-    
-    if (selectedDateObj > today) {
-      showToast('Bawal ang advance na date. Pwede lang ang ngayon o nakaraan.', 'error');
-      return;
-    }
-    
-    // Validate that the date is scheduled for this habit
-    const habit = habits.find(h => h.id === id);
-    if (habit) {
-      const isScheduled = isDateScheduled(habit, selectedDateObj);
-      
-      if (!isScheduled) {
-        console.warn('Attempted to log habit on non-scheduled day');
-        return; // Silently fail - validation should happen in UI
-      }
-    }
+    // Allow logging habits for dates from start date to today
+    // Users can mark any date from start date to today as complete, skip, or fail
+    // This includes editing failed cells (red X) - they are editable
     
     const logKey = `${id}-${logDate}`;
     setHabitLogs(prev => ({ ...prev, [logKey]: status }));
@@ -537,15 +519,13 @@ const App: React.FC = () => {
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ detail: 'Failed to update log' }));
-        if (errorData.detail && errorData.detail.includes('future')) {
-          showToast('Bawal ang advance na date. Pwede lang ang ngayon o nakaraan.', 'error');
-          // Revert the local state change
-          setHabitLogs(prev => {
-            const updated = { ...prev };
-            delete updated[logKey];
-            return updated;
-          });
-        }
+        showToast(errorData.detail || 'Failed to update log', 'error');
+        // Revert the local state change
+        setHabitLogs(prev => {
+          const updated = { ...prev };
+          delete updated[logKey];
+          return updated;
+        });
       }
     } catch (err) {
       console.error("Failed to sync habit log to backend", err);
@@ -745,6 +725,7 @@ const App: React.FC = () => {
         theme={settings.theme}
         timeSlots={settings.timeSlots}
         user={user || undefined}
+        language={settings.language}
       />
       <div className="flex-1 flex flex-col min-w-0">
         {!isManageHabitsView && !detailHabitId && (
@@ -753,6 +734,7 @@ const App: React.FC = () => {
             onViewChange={setContentView} 
             onSearchChange={setSearchQuery} 
             theme={settings.theme} 
+            language={settings.language}
           />
         )}
         <main className="flex-1 overflow-auto">
@@ -809,6 +791,7 @@ const App: React.FC = () => {
               onSortChange={setSortOption}
               onToast={showToast}
               isOverlayOpen={isOverlayOpen}
+              language={settings.language}
             />
           )}
         </main>

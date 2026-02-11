@@ -25,6 +25,7 @@ import {
 import { TimeSlot } from '../App';
 import { User as AuthUser } from '../types';
 import IconPicker, { IconOption } from './IconPicker';
+import { getLanguageStrings } from '../i18n';
 
 interface SidebarProps {
   activeView: string;
@@ -36,6 +37,7 @@ interface SidebarProps {
   theme?: 'light' | 'dark';
   timeSlots?: TimeSlot[];
   user?: AuthUser | null;
+  language?: string;
 }
 
 const IconMap = {
@@ -69,7 +71,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   onSignOut,
   theme = 'dark',
   timeSlots = [],
-  user = null
+  user = null,
+  language = 'English'
 }) => {
   const [expandedSections, setExpandedSections] = useState({
     timeOfDay: true,
@@ -86,6 +89,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const isLight = theme === 'light';
+  const L = getLanguageStrings(language);
 
   useEffect(() => {
     if (isAddingArea) {
@@ -160,9 +164,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   `;
 
   const preferences = [
-    { name: 'Habits', icon: <ShieldCheck size={18} />, id: 'pref:habits' },
-    { name: 'Off Mode', icon: <Zap size={18} />, id: 'pref:off' },
-    { name: 'App Settings', icon: <Settings size={18} />, id: 'pref:settings' },
+    { name: L.sidebarPrefHabits, icon: <ShieldCheck size={18} />, id: 'pref:habits' },
+    { name: L.sidebarPrefOffMode, icon: <Zap size={18} />, id: 'pref:off' },
+    { name: L.sidebarPrefAppSettings, icon: <Settings size={18} />, id: 'pref:settings' },
   ];
 
   const handlePreferenceClick = (id: string) => {
@@ -224,13 +228,13 @@ const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => { onOpenSettings('Profile'); setShowUserMenu(false); }}
               className={`w-full text-left px-4 py-3 text-sm ${isLight ? 'hover:bg-gray-50 text-gray-700' : 'hover:bg-[#333] text-gray-200'} flex items-center space-x-3 transition-colors border-b ${isLight ? 'border-gray-100' : 'border-gray-800'}`}
             >
-              <span>Profile</span>
+              <span>{L.sidebarProfileLabel}</span>
             </button>
             <button 
               onClick={() => { onSignOut(); setShowUserMenu(false); }}
               className={`w-full text-left px-4 py-3 text-sm ${isLight ? 'hover:bg-gray-50 text-gray-700' : 'hover:bg-[#333] text-gray-200'} flex items-center space-x-3 transition-colors`}
             >
-              <span>Sign Out</span>
+              <span>{L.sidebarSignOutLabel}</span>
             </button>
           </div>
         )}
@@ -244,13 +248,13 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div className={`p-1 rounded-md ${isLight && !isActive('All Habits') ? 'bg-gray-200' : 'bg-white/10'}`}>
             <LayoutGrid size={18} />
           </div>
-          <span className="text-sm font-medium">All Habits</span>
+          <span className="text-sm font-medium">{L.sidebarAllHabits}</span>
         </button>
       </nav>
 
       <div className="space-y-1">
         <SectionHeader 
-          title="TIME OF DAY" 
+          title={L.sidebarTimeOfDaySection} 
           isOpen={expandedSections.timeOfDay} 
           onToggle={() => toggleSection('timeOfDay')} 
         />
@@ -316,7 +320,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="space-y-1">
         <SectionHeader 
-          title="AREAS" 
+          title={L.sidebarAreasSection} 
           isOpen={expandedSections.areas} 
           onToggle={() => toggleSection('areas')} 
         />
@@ -394,7 +398,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="space-y-1">
         <SectionHeader 
-          title="PREFERENCES" 
+          title={L.sidebarPreferencesSection} 
           isOpen={expandedSections.preferences} 
           onToggle={() => toggleSection('preferences')} 
         />

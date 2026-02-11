@@ -1,0 +1,8 @@
+tunnel: my-tunnel1
+credentials-file: C:\Users\Acer\.cloudflared\aa0d1e93-04da-48d5-8fe1-af0776697cee.json
+
+ingress:
+  - hostname: joshua.divinelifememorialpark.com
+    service: http://127.0.0.1:8080
+  - service: http_status:404
+

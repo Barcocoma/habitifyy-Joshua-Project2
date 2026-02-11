@@ -19,7 +19,7 @@ docker-compose up -d
 docker-compose exec api python init_db.py
 
 # Access the app
-# Frontend:     http://localhost:3000
+# Frontend:     http://localhost:8080
 # Backend API:  http://localhost:8000
 # API Docs:     http://localhost:8000/docs
 ```
@@ -187,7 +187,7 @@ VITE_API_URL=http://localhost:8000/api
 
 - **db** – MySQL 8 database (`3306`)
 - **api** – FastAPI backend (`8000`)
-- **frontend** – Vite React dev server (`3000`)
+- **frontend** – Nginx production server (`8080`)
 
 All services share the `habitify-network` Docker network.
 
@@ -195,7 +195,7 @@ All services share the `habitify-network` Docker network.
 
 ## 🚨 Troubleshooting (MySQL)
 
-- If ports 3000, 8000, or 3306 are in use, edit `docker-compose.yml`.
+- If ports 8080, 8000, or 3306 are in use, edit `docker-compose.yml`.
 - Check DB health:
 
 ```bash

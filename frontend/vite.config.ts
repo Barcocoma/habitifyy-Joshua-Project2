@@ -6,8 +6,14 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
       server: {
-        port: 3000,
+        port: 8080,
         host: '0.0.0.0',
+        allowedHosts: [
+          'joshua.divinelifememorialpark.com',
+          'localhost',
+          '.localhost',
+          '127.0.0.1',
+        ],
       },
       plugins: [react()],
       define: {
